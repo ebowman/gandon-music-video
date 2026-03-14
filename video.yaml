@@ -1,0 +1,176 @@
+# IB Music Contemporary Music Maker — Video Assembly Config
+# Structure follows docs/breakdown.md:
+#   0:00–1:45  Introduction / Project overview
+#   1:45–2:45  Project plan
+#   2:45–5:45  Development of the project
+#   5:45–8:00  Evaluation of process
+#   8:00–15:00 Final product (Curated extracts from the EP)
+
+project:
+  title: "Coming of Age"
+  subtitle: "A Contemporary Music Maker Portfolio"
+  student_name: "Gandon"
+  candidate_number: "TBD"
+
+output:
+  file: output/submission.mp4
+  resolution: [1280, 720]
+  fps: 30
+
+style:
+  font_heading: assets/fonts/CormorantGaramond-Regular.ttf
+  font_body: assets/fonts/Inter-Regular.ttf
+  background_color: "#0D0F12"
+  text_color: "#F0EDE8"
+  accent_color: "#C4612A"
+  title_card_duration: 4.0
+  crossfade_duration: 1.0
+  section_fade_duration: 0.5
+  max_closing_card_hold: 30.0
+
+audio:
+  narration_level_db: 0.0
+  music_under_narration_db: -18.0
+  music_solo_db: -6.0
+  duck_ramp_duration: 1.5
+
+sections:
+  # ──────────────────────────────────────────────────
+  # SECTION 1: Process Evidence (0:00 – ~8:00)
+  # ──────────────────────────────────────────────────
+
+  - id: introduction
+    label: "Introduction & Project Overview"
+    section_number: "01"
+    ib_section: 1
+    duration: 105   # target 1:45
+    # narration: assets/narration/01-introduction.wav   # TODO: record
+    clips:
+      - type: image
+        file: assets/images/album-cover-v2.jpeg
+        duration: 30
+        ken_burns:
+          start_scale: 1.0
+          end_scale: 1.06
+      - type: video
+        file: assets/video/session-hd-01.mov
+        trim: [0, 75]
+
+  - id: project_plan
+    label: "Project Plan"
+    section_number: "02"
+    ib_section: 1
+    duration: 60    # target 1:00
+    # narration: assets/narration/02-project-plan.wav   # TODO: record
+    clips:
+      - type: image
+        file: assets/images/sketch-figure.jpeg
+        duration: 30
+        ken_burns:
+          start_scale: 1.0
+          end_scale: 1.04
+      - type: image
+        file: assets/images/sketch-snake.jpeg
+        duration: 30
+        ken_burns:
+          start_scale: 1.0
+          end_scale: 1.04
+
+  - id: development
+    label: "Development of the Project"
+    section_number: "03"
+    ib_section: 1
+    duration: 180   # target 3:00
+    # narration: assets/narration/03-development.wav    # TODO: record
+    clips:
+      - type: video
+        file: assets/video/phone-footage-portrait.mov
+        trim: [0, 60]
+        portrait_treatment: blur_zoom
+      - type: video
+        file: assets/video/session-hd-02.mov
+        trim: [0, 29]
+      - type: image
+        file: assets/images/album-art-wip-procreate.jpeg
+        duration: 30
+        ken_burns:
+          start_scale: 1.0
+          end_scale: 1.06
+      - type: video
+        file: assets/video/session-hd-03.mov
+        trim: [0, 60]
+
+  - id: evaluation
+    label: "Evaluation of Process"
+    section_number: "04"
+    ib_section: 1
+    duration: 135   # target 2:15
+    # narration: assets/narration/04-evaluation.wav     # TODO: record
+    clips:
+      - type: video
+        file: assets/video/session-hd-04.mov
+        trim: [0, 60]
+      - type: image
+        file: assets/images/studio-drummer-01.jpeg
+        duration: 30
+        ken_burns:
+          start_scale: 1.0
+          end_scale: 1.04
+      - type: image
+        file: assets/images/studio-drummer-02.jpeg
+        duration: 30
+        ken_burns:
+          start_scale: 1.0
+          end_scale: 1.04
+
+  # ──────────────────────────────────────────────────
+  # SECTION 2: Final Product — The EP (8:00 – 15:00)
+  # ──────────────────────────────────────────────────
+
+  - id: final_product
+    label: "The EP — Coming of Age"
+    section_number: "05"
+    ib_section: 2
+    duration: 420   # target 7:00 (max allowed)
+    track_listing:
+      - "1. Track One"
+      - "2. Track Two"
+      - "3. Track Three"
+    segments:
+      # Track 1 intro narration (~30s placeholder — replace with actual narration)
+      - type: narration
+        label: "Track 1 Introduction"
+        narration: assets/audio/recording-01.mov
+        trim: [0, 30]
+        clips:
+          - type: image
+            file: assets/images/album-cover-v1.jpeg
+            ken_burns:
+              start_scale: 1.0
+              end_scale: 1.04
+
+      # Track 1 music excerpt (2:30)
+      - type: music
+        label: "Track 1 Excerpt"
+        file: assets/audio/recording-02-long.mov
+        trim: [0, 150]
+        background_image: assets/images/album-cover-v1.jpeg
+
+      # Track 2 intro narration (~30s placeholder — replace with actual narration)
+      - type: narration
+        label: "Track 2 Introduction"
+        narration: assets/audio/recording-03.mov
+        trim: [0, 30]
+        clips:
+          - type: image
+            file: assets/images/album-cover-v2.jpeg
+            ken_burns:
+              start_scale: 1.0
+              end_scale: 1.04
+
+      # Track 2 music excerpt (3:30)
+      - type: music
+        label: "Track 2 Excerpt"
+        file: assets/audio/recording-02-long.mov
+        trim: [120, 330]
+        background_image: assets/images/album-cover-v2.jpeg

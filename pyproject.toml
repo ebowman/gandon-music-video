@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ib-video"
+version = "0.1.0"
+description = "IB Music Contemporary Music Maker — Video Assembly Pipeline"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "moviepy==1.0.3",
+    "Pillow>=10.0.0",
+    "ffmpeg-python==0.2.0",
+    "PyYAML>=6.0",
+    "click>=8.0",
+    "tqdm>=4.65.0",
+    "numpy>=1.24.0",
+]
+
+[project.scripts]
+ib-video = "pipeline.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["pipeline*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

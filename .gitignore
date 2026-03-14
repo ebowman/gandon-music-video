@@ -2,3 +2,21 @@
 # Dolt database files (added by bd init)
 .dolt/
 *.db
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+dist/
+build/
+
+# Pipeline
+cache/
+output/
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
