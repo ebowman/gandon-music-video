@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "server",
+  "dolt_database": "gandon_music_video",
+  "project_id": "2f744a72-df5c-40a0-9ebd-e9e292b7690a"
+}
