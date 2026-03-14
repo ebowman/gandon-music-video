@@ -14,6 +14,83 @@ from pipeline.asset_registry import AssetMetadata
 CACHE_DIR = "cache/normalized"
 
 
+def _ease_expr(easing: str, duration: float) -> str:
+    """Return an FFmpeg expression for progress [0..1] with easing applied.
+
+    t is FFmpeg's built-in time-in-seconds variable.
+    """
+    p = f"(t/{duration})"  # linear progress 0→1
+    if easing == "linear":
+        return p
+    elif easing == "ease_in":
+        return f"({p}*{p})"
+    elif easing == "ease_out":
+        return f"(1-(1-{p})*(1-{p}))"
+    else:  # ease_in_out (smoothstep)
+        return f"({p}*{p}*(3-2*{p}))"
+
+
+def _ken_burns_vf(
+    w: int, h: int,
+    kb: dict,
+    duration: float,
+) -> str:
+    """Build a smooth Ken Burns filter with zoom, pan, and easing.
+
+    Parameters in kb dict:
+      start_scale, end_scale   — zoom level (1.0 = full image visible)
+      start_anchor, end_anchor — focal point as (x, y) in [0..1]
+      easing                   — linear, ease_in, ease_out, ease_in_out
+
+    At scale=1.0 the full image is visible (fit + letterbox/pillarbox).
+    Works in 4× output resolution so integer pixel steps are invisible.
+
+    Requires the input to be a looped image stream (-loop 1 -t duration).
+    """
+    start_z = kb.get("start_scale", 1.0)
+    end_z = kb.get("end_scale", 1.06)
+    start_ax, start_ay = kb.get("start_anchor", (0.5, 0.5))
+    end_ax, end_ay = kb.get("end_anchor", (0.5, 0.5))
+    easing = kb.get("easing", "ease_in_out")
+
+    # Work at 4× output resolution for sub-pixel smoothness
+    m = 4
+    mw = w * m
+    mh = h * m
+
+    # Normalize so min zoom = 1.0 (full image visible at lowest zoom)
+    min_z = min(start_z, end_z)
+    ns = start_z / min_z  # normalized start
+    ne = end_z / min_z    # normalized end
+
+    # Eased progress expression (0→1 over duration)
+    p = _ease_expr(easing, duration)
+
+    # Animated scale width: mw * lerp(ns, ne, eased_progress)
+    scale_w = f"trunc(({mw}*({ns}+({ne}-{ns})*{p}))/2)*2"
+
+    # Animated crop position: anchor interpolation
+    # At anchor (ax, ay), the crop x = ax * (iw - mw), y = ay * (ih - mh)
+    # We clamp to 0 to avoid negative offsets.
+    ax_expr = f"({start_ax}+({end_ax}-{start_ax})*{p})"
+    ay_expr = f"({start_ay}+({end_ay}-{start_ay})*{p})"
+    crop_x = f"max(0,{ax_expr}*(iw-{mw}))"
+    crop_y = f"max(0,{ay_expr}*(ih-{mh}))"
+
+    return (
+        # Fit image into 4× frame with dark padding (full image visible)
+        f"scale={mw}:{mh}:force_original_aspect_ratio=decrease,"
+        f"pad={mw}:{mh}:(ow-iw)/2:(oh-ih)/2:color=0D0F12,"
+        # Animate scale
+        f"scale=w='{scale_w}':h='-2':eval=frame,"
+        # Crop with animated position for pan
+        f"crop={mw}:{mh}:'{crop_x}':'{crop_y}',"
+        # Downscale to output
+        f"scale={w}:{h},"
+        f"format=yuv420p"
+    )
+
+
 def _ensure_cache_dir(config_dir: str) -> Path:
     cache = Path(config_dir) / CACHE_DIR
     cache.mkdir(parents=True, exist_ok=True)
@@ -81,6 +158,7 @@ def normalize_video(
         vf,
         "-c:v", "libx264", "-preset", "medium", "-crf", "18",
         "-pix_fmt", "yuv420p",
+        "-r", "30",
         "-an",  # strip audio from video normalization
         str(cache_path),
     ]
@@ -102,7 +180,13 @@ def normalize_image(
     """Convert a still image to a video clip at target resolution. Returns path to video file."""
     w, h = resolution
     cache_dir = _ensure_cache_dir(config_dir)
-    kb_tag = f"kb{ken_burns['start_scale']}-{ken_burns['end_scale']}" if ken_burns else "static"
+    if ken_burns:
+        kb_tag = (f"kb{ken_burns['start_scale']}-{ken_burns['end_scale']}"
+                  f"-{ken_burns.get('start_anchor', (0.5, 0.5))}"
+                  f"-{ken_burns.get('end_anchor', (0.5, 0.5))}"
+                  f"-{ken_burns.get('easing', 'ease_in_out')}")
+    else:
+        kb_tag = "static"
     key = _cache_key(source_path, resolution, kb_tag)
     cache_path = cache_dir / f"{key}-{duration:.1f}s.mp4"
 
@@ -116,17 +200,9 @@ def normalize_image(
     cmd += ["-loop", "1", "-i", source_path, "-t", str(duration)]
 
     if ken_burns:
-        start_z = int(ken_burns["start_scale"] * 100)
-        end_z = int(ken_burns["end_scale"] * 100)
-        # zoompan: zoom linearly from start to end over all frames
-        vf = (
-            f"zoompan=z='if(eq(on,0),{start_z}/100,"
-            f"{start_z}/100+on*({end_z}-{start_z})/100/{total_frames})':"
-            f"d={total_frames}:s={w}x{h}:fps={fps},"
-            f"format=yuv420p"
-        )
+        vf = _ken_burns_vf(w, h, ken_burns, duration)
     else:
-        # Static image → video
+        # Static image → video: fit within frame, pillarbox/letterbox with dark bg
         vf = (
             f"scale={w}:{h}:force_original_aspect_ratio=decrease,"
             f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=0D0F12,"
@@ -156,11 +232,13 @@ def create_audio_visual_clip(
     config_dir: str,
     duration: float,
     trim: Optional[tuple[float, float]] = None,
+    ken_burns: Optional[dict] = None,
 ) -> str:
     """Create a video from audio + background image with progress bar. Returns video path."""
     w, h = resolution
     cache_dir = _ensure_cache_dir(config_dir)
-    key = _cache_key(audio_path, resolution, f"av-{background_image}")
+    kb_tag = str(ken_burns) if ken_burns else "default"
+    key = _cache_key(audio_path, resolution, f"av-{background_image}-{kb_tag}")
     cache_path = cache_dir / f"{key}-av.mp4"
 
     if _is_cached(cache_path, audio_path):
@@ -173,37 +251,33 @@ def create_audio_visual_clip(
         cmd += ["-ss", str(trim[0]), "-t", str(trim[1] - trim[0])]
     cmd += ["-i", audio_path]
 
-    # Background image input
+    # Background image input — looped for continuous stream
     cmd += ["-loop", "1", "-i", background_image]
 
-    # Filtergraph:
-    # 1. Scale background image to 400x400, center on dark background
-    # 2. Add subtle breathing scale (1.0 → 1.02 → 1.0, period=4s)
-    # 3. Add orange progress bar at bottom
     bar_h = 4
     bar_y = h - bar_h - 8
     accent = "0xC4612A"
 
+    # Use provided ken_burns config, or default slow zoom
+    kb = ken_burns or {"start_scale": 1.0, "end_scale": 1.06, "easing": "ease_in_out"}
+
+    # Build Ken Burns filter for the image input [1:v]
+    kb_vf = _ken_burns_vf(w, h, kb, duration)
+    # Prefix with [1:v] input label, append progress bar and output label
     vf = (
-        # Scale image to 400x400 and center on background
-        f"[1:v]scale=400:400:force_original_aspect_ratio=decrease,"
-        f"pad=400:400:(ow-iw)/2:(oh-ih)/2:color=0D0F12[img];"
-        # Create dark background
-        f"color=c=0x0D0F12:s={w}x{h}:d={duration}:r=30[bg];"
-        # Overlay centered image on background
-        f"[bg][img]overlay=(W-w)/2:(H-h)/2-40[base];"
-        # Add progress bar
-        f"[base]drawbox=x=0:y={bar_y}:w='t/{duration}*{w}':h={bar_h}:"
-        f"color={accent}:t=fill"
+        f"[1:v]{kb_vf},"
+        f"drawbox=x=0:y={bar_y}:w='t/{duration}*{w}':h={bar_h}:"
+        f"color={accent}:t=fill[base]"
     )
 
     cmd += [
         "-filter_complex", vf,
+        "-map", "[base]",
         "-c:v", "libx264", "-preset", "medium", "-crf", "18",
-        "-c:a", "aac", "-b:a", "192k",
         "-pix_fmt", "yuv420p",
+        "-r", "30",
+        "-an",
         "-t", str(duration),
-        "-shortest",
         str(cache_path),
     ]
 

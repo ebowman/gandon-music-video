@@ -46,15 +46,30 @@ sections:
     duration: 105   # target 1:45
     # narration: assets/narration/01-introduction.wav   # TODO: record
     clips:
+      # Open tight on the sword in the figure's hand, pull out to reveal full painting
       - type: image
-        file: assets/images/album-cover-v2.jpeg
-        duration: 30
+        file: assets/images/album-cover-v4.JPG
+        duration: 20
         ken_burns:
-          start_scale: 1.0
-          end_scale: 1.06
+          start_scale: 1.20
+          end_scale: 1.0
+          start_anchor: [0.35, 0.3]
+          end_anchor: [0.5, 0.5]
+          easing: ease_out
+      # Concept notes — zoom into the handwriting about "blue snake" then drift down
+      - type: image
+        file: assets/images/concept-notes.JPG
+        duration: 15
+        ken_burns:
+          start_scale: 1.20
+          end_scale: 1.20
+          start_anchor: [0.3, 0.2]
+          end_anchor: [0.7, 0.8]
+          easing: ease_in_out
+      # Studio session footage
       - type: video
         file: assets/video/session-hd-01.mov
-        trim: [0, 75]
+        trim: [0, 70]
 
   - id: project_plan
     label: "Project Plan"
@@ -63,18 +78,36 @@ sections:
     duration: 60    # target 1:00
     # narration: assets/narration/02-project-plan.wav   # TODO: record
     clips:
+      # Concept notes — start on full page, zoom into the circled text at bottom
+      - type: image
+        file: assets/images/concept-notes.JPG
+        duration: 20
+        ken_burns:
+          start_scale: 1.0
+          end_scale: 1.20
+          start_anchor: [0.5, 0.5]
+          end_anchor: [0.6, 0.7]
+          easing: ease_in_out
+      # Figure sketch — zoom into the crouched figure inside the oval
       - type: image
         file: assets/images/sketch-figure.jpeg
-        duration: 30
+        duration: 20
         ken_burns:
           start_scale: 1.0
-          end_scale: 1.04
+          end_scale: 1.20
+          start_anchor: [0.5, 0.5]
+          end_anchor: [0.55, 0.45]
+          easing: ease_in
+      # Snake sketch — zoom tight into the snake's open mouth and fangs
       - type: image
         file: assets/images/sketch-snake.jpeg
-        duration: 30
+        duration: 20
         ken_burns:
           start_scale: 1.0
-          end_scale: 1.04
+          end_scale: 1.20
+          start_anchor: [0.5, 0.5]
+          end_anchor: [0.35, 0.25]
+          easing: ease_in
 
   - id: development
     label: "Development of the Project"
@@ -83,22 +116,67 @@ sections:
     duration: 180   # target 3:00
     # narration: assets/narration/03-development.wav    # TODO: record
     clips:
+      # Ink sketch 1 — zoom into the seated figure nestled in the snake's belly
+      - type: image
+        file: assets/images/sketch-snake-ink-01.JPG
+        duration: 20
+        ken_burns:
+          start_scale: 1.0
+          end_scale: 1.20
+          start_anchor: [0.5, 0.5]
+          end_anchor: [0.65, 0.65]
+          easing: ease_in_out
+      # Ink sketch 2 — zoom from full scene into snake's head and fangs
+      - type: image
+        file: assets/images/sketch-snake-ink-02.JPG
+        duration: 15
+        ken_burns:
+          start_scale: 1.0
+          end_scale: 1.20
+          start_anchor: [0.5, 0.5]
+          end_anchor: [0.4, 0.3]
+          easing: ease_in
+      # Standing figure on snake — start tight on the figure, pull back to reveal snake body
+      - type: image
+        file: assets/images/sketch-snake-standing.JPG
+        duration: 15
+        ken_burns:
+          start_scale: 1.20
+          end_scale: 1.0
+          start_anchor: [0.7, 0.3]
+          end_anchor: [0.5, 0.5]
+          easing: ease_out
+      # Watercolor — zoom into the blue figure sitting inside the snake
+      - type: image
+        file: assets/images/sketch-snake-watercolor.JPG
+        duration: 15
+        ken_burns:
+          start_scale: 1.0
+          end_scale: 1.20
+          start_anchor: [0.5, 0.5]
+          end_anchor: [0.6, 0.65]
+          easing: ease_in_out
+      # Procreate WIP — zoom into the snake's red-green eye detail
+      - type: image
+        file: assets/images/album-art-wip-procreate.jpeg
+        duration: 15
+        ken_burns:
+          start_scale: 1.0
+          end_scale: 1.20
+          start_anchor: [0.5, 0.5]
+          end_anchor: [0.4, 0.25]
+          easing: ease_in
+      # Studio footage — recording sessions
       - type: video
         file: assets/video/phone-footage-portrait.mov
-        trim: [0, 60]
+        trim: [0, 45]
         portrait_treatment: blur_zoom
       - type: video
         file: assets/video/session-hd-02.mov
         trim: [0, 29]
-      - type: image
-        file: assets/images/album-art-wip-procreate.jpeg
-        duration: 30
-        ken_burns:
-          start_scale: 1.0
-          end_scale: 1.06
       - type: video
         file: assets/video/session-hd-03.mov
-        trim: [0, 60]
+        trim: [0, 26]
 
   - id: evaluation
     label: "Evaluation of Process"
@@ -107,24 +185,66 @@ sections:
     duration: 135   # target 2:15
     # narration: assets/narration/04-evaluation.wav     # TODO: record
     clips:
-      - type: video
-        file: assets/video/session-hd-04.mov
-        trim: [0, 60]
+      # Cover v1 — zoom into the figure's torso and the sword piercing through
+      - type: image
+        file: assets/images/album-cover-v1.jpeg
+        duration: 18
+        ken_burns:
+          start_scale: 1.0
+          end_scale: 1.20
+          start_anchor: [0.5, 0.5]
+          end_anchor: [0.45, 0.4]
+          easing: ease_in_out
+      # Cover v2 — zoom into the sword tip emerging from the figure's back
+      - type: image
+        file: assets/images/album-cover-v2.jpeg
+        duration: 18
+        ken_burns:
+          start_scale: 1.0
+          end_scale: 1.20
+          start_anchor: [0.5, 0.5]
+          end_anchor: [0.35, 0.4]
+          easing: ease_in
+      # Cover v3 — start tight on the blue snake head, pull back to full painting
+      - type: image
+        file: assets/images/album-cover-v3.JPG
+        duration: 18
+        ken_burns:
+          start_scale: 1.20
+          end_scale: 1.0
+          start_anchor: [0.4, 0.3]
+          end_anchor: [0.5, 0.5]
+          easing: ease_out
+      # Drummer 1 — zoom into his hands on the drumsticks
       - type: image
         file: assets/images/studio-drummer-01.jpeg
-        duration: 30
+        duration: 15
         ken_burns:
           start_scale: 1.0
-          end_scale: 1.04
+          end_scale: 1.20
+          start_anchor: [0.5, 0.5]
+          end_anchor: [0.5, 0.55]
+          easing: ease_in
+      # Drummer 2 — zoom into the cymbal and snare in foreground
       - type: image
         file: assets/images/studio-drummer-02.jpeg
-        duration: 30
+        duration: 15
         ken_burns:
           start_scale: 1.0
-          end_scale: 1.04
+          end_scale: 1.20
+          start_anchor: [0.5, 0.5]
+          end_anchor: [0.3, 0.55]
+          easing: ease_in_out
+      # Final session footage
+      - type: video
+        file: assets/video/session-hd-04.mov
+        trim: [0, 51]
 
   # ──────────────────────────────────────────────────
   # SECTION 2: Final Product — The EP (8:00 – 15:00)
+  # Split long music excerpts so each background image
+  # shows for ~60–75s max, cycling through all 4 covers
+  # and key process art.
   # ──────────────────────────────────────────────────
 
   - id: final_product
@@ -137,7 +257,7 @@ sections:
       - "2. Track Two"
       - "3. Track Three"
     segments:
-      # Track 1 intro narration (~30s placeholder — replace with actual narration)
+      # ── Track 1 ──
       - type: narration
         label: "Track 1 Introduction"
         narration: assets/audio/recording-01.mov
@@ -146,17 +266,37 @@ sections:
           - type: image
             file: assets/images/album-cover-v1.jpeg
             ken_burns:
-              start_scale: 1.0
-              end_scale: 1.04
+              start_scale: 1.20
+              end_scale: 1.0
+              start_anchor: [0.45, 0.35]
+              end_anchor: [0.5, 0.5]
+              easing: ease_out
 
-      # Track 1 music excerpt (2:30)
       - type: music
-        label: "Track 1 Excerpt"
+        label: "Track 1 — Part A"
         file: assets/audio/recording-02-long.mov
-        trim: [0, 150]
+        trim: [0, 75]
         background_image: assets/images/album-cover-v1.jpeg
+        ken_burns:
+          start_scale: 1.0
+          end_scale: 1.20
+          start_anchor: [0.5, 0.5]
+          end_anchor: [0.5, 0.4]
+          easing: ease_in_out
 
-      # Track 2 intro narration (~30s placeholder — replace with actual narration)
+      - type: music
+        label: "Track 1 — Part B"
+        file: assets/audio/recording-02-long.mov
+        trim: [75, 150]
+        background_image: assets/images/sketch-snake-ink-01.JPG
+        ken_burns:
+          start_scale: 1.0
+          end_scale: 1.20
+          start_anchor: [0.5, 0.5]
+          end_anchor: [0.65, 0.65]
+          easing: ease_in_out
+
+      # ── Track 2 ──
       - type: narration
         label: "Track 2 Introduction"
         narration: assets/audio/recording-03.mov
@@ -165,12 +305,44 @@ sections:
           - type: image
             file: assets/images/album-cover-v2.jpeg
             ken_burns:
-              start_scale: 1.0
-              end_scale: 1.04
+              start_scale: 1.20
+              end_scale: 1.0
+              start_anchor: [0.45, 0.4]
+              end_anchor: [0.5, 0.5]
+              easing: ease_out
 
-      # Track 2 music excerpt (3:30)
       - type: music
-        label: "Track 2 Excerpt"
+        label: "Track 2 — Part A"
         file: assets/audio/recording-02-long.mov
-        trim: [120, 330]
+        trim: [150, 220]
         background_image: assets/images/album-cover-v2.jpeg
+        ken_burns:
+          start_scale: 1.0
+          end_scale: 1.20
+          start_anchor: [0.5, 0.5]
+          end_anchor: [0.35, 0.4]
+          easing: ease_in
+
+      - type: music
+        label: "Track 2 — Part B"
+        file: assets/audio/recording-02-long.mov
+        trim: [220, 290]
+        background_image: assets/images/album-cover-v3.JPG
+        ken_burns:
+          start_scale: 1.20
+          end_scale: 1.0
+          start_anchor: [0.4, 0.3]
+          end_anchor: [0.5, 0.5]
+          easing: ease_out
+
+      - type: music
+        label: "Track 2 — Part C"
+        file: assets/audio/recording-02-long.mov
+        trim: [290, 360]
+        background_image: assets/images/album-cover-v4.JPG
+        ken_burns:
+          start_scale: 1.0
+          end_scale: 1.20
+          start_anchor: [0.5, 0.5]
+          end_anchor: [0.35, 0.3]
+          easing: ease_in

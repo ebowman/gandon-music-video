@@ -40,6 +40,9 @@ class AudioConfig:
 class KenBurnsConfig:
     start_scale: float = 1.0
     end_scale: float = 1.06
+    start_anchor: tuple[float, float] = (0.5, 0.5)  # focal point (0-1, 0-1)
+    end_anchor: tuple[float, float] = (0.5, 0.5)
+    easing: str = "ease_in_out"  # linear, ease_in, ease_out, ease_in_out
 
 
 @dataclass(frozen=True)
@@ -69,6 +72,7 @@ class SegmentConfig:
     file: Optional[str] = None
     background_image: Optional[str] = None
     trim: Optional[tuple[float, float]] = None
+    ken_burns: Optional[KenBurnsConfig] = None
 
 
 @dataclass(frozen=True)
@@ -130,11 +134,32 @@ def _parse_clip(raw: dict, config_dir: str) -> ClipConfig:
     if "ken_burns" in raw:
         kbr = raw["ken_burns"]
         end_scale = float(kbr.get("end_scale", 1.06))
-        if end_scale > 1.12:
-            end_scale = 1.12  # clamp per design spec
+        if end_scale > 1.20:
+            end_scale = 1.20  # clamp to avoid excessive zoom
+        start_scale = float(kbr.get("start_scale", 1.0))
+        if start_scale > 1.20:
+            start_scale = 1.20
+
+        start_anchor = (0.5, 0.5)
+        if "start_anchor" in kbr:
+            a = kbr["start_anchor"]
+            start_anchor = (float(a[0]), float(a[1]))
+
+        end_anchor = (0.5, 0.5)
+        if "end_anchor" in kbr:
+            a = kbr["end_anchor"]
+            end_anchor = (float(a[0]), float(a[1]))
+
+        easing = kbr.get("easing", "ease_in_out")
+        if easing not in ("linear", "ease_in", "ease_out", "ease_in_out"):
+            raise ConfigError(f"Invalid ken_burns easing: {easing}")
+
         kb = KenBurnsConfig(
-            start_scale=float(kbr.get("start_scale", 1.0)),
+            start_scale=start_scale,
             end_scale=end_scale,
+            start_anchor=start_anchor,
+            end_anchor=end_anchor,
+            easing=easing,
         )
 
     bg_image = raw.get("background_image")
@@ -182,6 +207,17 @@ def _parse_segment(raw: dict, config_dir: str) -> SegmentConfig:
         if trim[0] >= trim[1]:
             raise ConfigError(f"Segment trim start ({trim[0]}) must be less than end ({trim[1]}).")
 
+    seg_kb = None
+    if "ken_burns" in raw:
+        kbr = raw["ken_burns"]
+        seg_kb = KenBurnsConfig(
+            start_scale=float(kbr.get("start_scale", 1.0)),
+            end_scale=float(kbr.get("end_scale", 1.06)),
+            start_anchor=tuple(float(x) for x in kbr.get("start_anchor", [0.5, 0.5])),
+            end_anchor=tuple(float(x) for x in kbr.get("end_anchor", [0.5, 0.5])),
+            easing=kbr.get("easing", "ease_in_out"),
+        )
+
     return SegmentConfig(
         type=seg_type,
         narration=narration,
@@ -190,6 +226,7 @@ def _parse_segment(raw: dict, config_dir: str) -> SegmentConfig:
         file=file_path,
         background_image=bg_image,
         trim=trim,
+        ken_burns=seg_kb,
     )
 
 

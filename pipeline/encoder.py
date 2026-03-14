@@ -146,6 +146,7 @@ def _render_section2_segments(
                     resolution=resolution,
                     config_dir=config_dir,
                     duration=seg.actual_duration,
+                    ken_burns=seg.ken_burns,
                 )
                 rendered.append(video)
             else:
@@ -274,22 +275,23 @@ def _concatenate_segments(segment_files: list[str], config_dir: str) -> str:
             safe_path = seg_file.replace("'", "'\\''")
             f.write(f"file '{safe_path}'\n")
 
+    # Re-encode during concat to ensure consistent keyframes and timestamps.
+    # Using -c copy is faster but causes seeking/display issues when clips
+    # have different GOP structures (e.g., image-to-video vs real footage).
     cmd = [
         "ffmpeg", "-y", "-hide_banner", "-loglevel", "warning",
         "-f", "concat", "-safe", "0",
         "-i", str(concat_list),
-        "-c", "copy",
+        "-c:v", "libx264", "-preset", "fast", "-crf", "18",
+        "-pix_fmt", "yuv420p",
+        "-g", "30",  # keyframe every 1s at 30fps
+        "-an",
         str(concat_output),
     ]
 
     result = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
     if result.returncode != 0:
-        # If copy fails (different codecs), try re-encoding
-        cmd[-2] = "-c:v"
-        cmd.append("libx264")
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
-        if result.returncode != 0:
-            raise RuntimeError(f"FFmpeg concat failed: {result.stderr[:500]}")
+        raise RuntimeError(f"FFmpeg concat failed: {result.stderr[:500]}")
 
     return str(concat_output)
 

@@ -46,6 +46,7 @@ class ResolvedSegment:
     background_image: Optional[str] = None
     label: Optional[str] = None
     clips: list[ResolvedClip] = field(default_factory=list)
+    ken_burns: Optional[dict] = None
 
 
 @dataclass
@@ -58,6 +59,17 @@ class Timeline:
     resolution: tuple[int, int] = (1280, 720)
     # Section 2 segments (if any)
     section2_segments: list[ResolvedSegment] = field(default_factory=list)
+
+
+def _kb_to_dict(kb) -> dict:
+    """Convert a KenBurnsConfig to a plain dict for passing through the pipeline."""
+    return {
+        "start_scale": kb.start_scale,
+        "end_scale": kb.end_scale,
+        "start_anchor": kb.start_anchor,
+        "end_anchor": kb.end_anchor,
+        "easing": kb.easing,
+    }
 
 
 def _resolve_section1_clips(section: SectionConfig, narration_duration: float) -> list[ResolvedClip]:
@@ -84,7 +96,7 @@ def _resolve_section1_clips(section: SectionConfig, narration_duration: float) -
             start_in_section=current_t,
             duration=clip_dur,
             trim=clip_cfg.trim,
-            ken_burns={"start_scale": clip_cfg.ken_burns.start_scale, "end_scale": clip_cfg.ken_burns.end_scale} if clip_cfg.ken_burns else None,
+            ken_burns=_kb_to_dict(clip_cfg.ken_burns) if clip_cfg.ken_burns else None,
             portrait_treatment=clip_cfg.portrait_treatment,
             background_image=clip_cfg.background_image,
         ))
@@ -112,12 +124,16 @@ def _resolve_section1_clips(section: SectionConfig, narration_duration: float) -
         last = resolved[-1]
         new_dur = last.duration - overshoot
         if new_dur > 0:
+            # Adjust trim range to match shortened duration
+            new_trim = last.trim
+            if new_trim:
+                new_trim = (new_trim[0], new_trim[0] + new_dur)
             resolved[-1] = ResolvedClip(
                 source_path=last.source_path,
                 clip_type=last.clip_type,
                 start_in_section=last.start_in_section,
                 duration=new_dur,
-                trim=last.trim,
+                trim=new_trim,
                 ken_burns=last.ken_burns,
                 portrait_treatment=last.portrait_treatment,
                 background_image=last.background_image,
@@ -151,7 +167,7 @@ def _resolve_section2(section: SectionConfig, narration_durations: dict[str, flo
                         start_in_section=0.0,
                         duration=clip_dur,
                         trim=clip_cfg.trim,
-                        ken_burns={"start_scale": clip_cfg.ken_burns.start_scale, "end_scale": clip_cfg.ken_burns.end_scale} if clip_cfg.ken_burns else None,
+                        ken_burns=_kb_to_dict(clip_cfg.ken_burns) if clip_cfg.ken_burns else None,
                         portrait_treatment=clip_cfg.portrait_treatment,
                         background_image=clip_cfg.background_image,
                     ))
@@ -166,6 +182,7 @@ def _resolve_section2(section: SectionConfig, narration_durations: dict[str, flo
             ))
         elif seg.type == "music":
             dur = (seg.trim[1] - seg.trim[0]) if seg.trim else 60.0
+            seg_kb = _kb_to_dict(seg.ken_burns) if seg.ken_burns else None
             resolved.append(ResolvedSegment(
                 segment_type="music",
                 actual_duration=dur,
@@ -173,6 +190,7 @@ def _resolve_section2(section: SectionConfig, narration_durations: dict[str, flo
                 music_path=seg.file,
                 background_image=seg.background_image,
                 label=seg.label,
+                ken_burns=seg_kb,
             ))
 
         current_t += dur
@@ -359,6 +377,8 @@ def build_timeline(
             valid_ids = [s.id for s in project.sections]
             raise ValueError(f"Unknown section '{section_filter}'. Valid: {valid_ids}")
 
+    title_card_dur = project.style.title_card_duration
+
     resolved_sections = []
     current_t = 0.0
     section1_total = 0.0
@@ -367,9 +387,14 @@ def build_timeline(
     section2_segments = []
 
     for section in sections_to_build:
+        # Title card occupies time at the start of each section
+        current_t += title_card_dur
+
         if section.ib_section == 1:
             narr_dur = narration_durations.get(section.id, section.duration or 60.0)
-            clips = _resolve_section1_clips(section, narr_dur)
+            # Clip content fills the remainder after title card
+            content_dur = narr_dur - title_card_dur
+            clips = _resolve_section1_clips(section, max(content_dur, 0))
 
             rs = ResolvedSection(
                 section_id=section.id,
@@ -384,7 +409,7 @@ def build_timeline(
             )
             resolved_sections.append(rs)
             section1_total += narr_dur
-            current_t += narr_dur
+            current_t += content_dur
 
         elif section.ib_section == 2:
             section2_start = current_t
