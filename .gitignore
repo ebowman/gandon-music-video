@@ -11,6 +11,9 @@ __pycache__/
 dist/
 build/
 
+# Large media assets (audio/video/images — share separately)
+assets/
+
 # Pipeline
 cache/
 output/
@@ -20,3 +23,11 @@ output/
 
 # Logs
 *.log
+
+# Editor swap/undo files
+*.swp
+*.un~
+*~
+
+# Local agent tooling
+.claude-flow/
