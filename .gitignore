@@ -31,3 +31,7 @@ output/
 
 # Local agent tooling
 .claude-flow/
+
+# Large A/V assets: local-only, exceed GitHub 100MB limit (stripped from history 2026-07-26)
+assets/video/
+assets/audio/
